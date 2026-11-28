@@ -1,4 +1,4 @@
-if not isServer() or not Events.OnApocBRSteamPeerMatch then return end
+if not isServer() then return end
 
 local Debug = require "ApocBRSteamPeer/Debug"
 local module = "ApocBRSteamPeer"
@@ -90,27 +90,44 @@ local function reportVisibility(commandModule, command, player, args)
     end
 end
 
-Events.OnClientCommand.Add(reportVisibility)
-
--- Dedicated console / RCON: servercommand steampeer <online username>
-if Events.OnApocBRServerCommand then
-    Events.OnApocBRServerCommand.Add(function(metadata)
-        if type(metadata) ~= "string" then return end
-        local streamName = metadata:match("^steampeerstream%s+(.+)$")
-        if streamName then
-            if Events.OnApocBRSteamPeerStreamProbe then
-                triggerEvent("OnApocBRSteamPeerStreamProbe", streamName:match("^%s*(.-)%s*$"))
-            else
-                Debug.log("DebugDiagnostics", "Steam sync stream hook unavailable")
-            end
-            return
-        end
-        local username = metadata:match("^steampeer%s+(.+)$")
-        if not username then return end
-        username = username:match("^%s*(.-)%s*$")
-        if username == "" then return end
-        Debug.log("DebugDiagnostics", "Dispatching dedicated server Steam probe for " .. username)
-        triggerEvent("OnApocBRSteamPeerServerProbe", username)
-    end)
+if Events.OnApocBRSteamPeerMatch then
+    Events.OnClientCommand.Add(reportVisibility)
+else
+    Debug.log("DebugPairing", "Server pairing hook unavailable")
 end
 
+-- Dedicated console / RCON: servercommand steampeer <online username>
+local function onServerCommand(metadata)
+    if type(metadata) ~= "string" then return end
+    local streamName = metadata:match("^steampeerstream%s+(.*)$")
+    if streamName or metadata == "steampeerstream" then
+        local username = (streamName or ""):match("^%s*(.-)%s*$")
+        if Events.OnApocBRSteamPeerStreamProbe then
+            Debug.log("DebugDiagnostics", "Dispatching Steam sync stream request for " .. username)
+            triggerEvent("OnApocBRSteamPeerStreamProbe", username)
+        else
+            Debug.log("DebugDiagnostics", "Steam sync stream hook unavailable in the server agent")
+        end
+        return
+    end
+    local username = metadata:match("^steampeer%s+(.+)$")
+    if not username then return end
+    username = username:match("^%s*(.-)%s*$")
+    if username == "" then return end
+    Debug.log("DebugDiagnostics", "Dispatching dedicated server Steam probe for " .. username)
+    triggerEvent("OnApocBRSteamPeerServerProbe", username)
+end
+
+local consoleHookRegistered = false
+local function registerConsoleHook()
+    if consoleHookRegistered then return end
+    if Events.OnApocBRServerCommand then
+        Events.OnApocBRServerCommand.Add(onServerCommand)
+        consoleHookRegistered = true
+        Debug.log("DebugDiagnostics", "Server console listener registered (stream hook: "
+            .. tostring(Events.OnApocBRSteamPeerStreamProbe ~= nil) .. ")")
+    end
+end
+
+registerConsoleHook()
+Events.OnServerStarted.Add(registerConsoleHook)
