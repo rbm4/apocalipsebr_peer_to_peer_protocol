@@ -96,6 +96,15 @@ Events.OnClientCommand.Add(reportVisibility)
 if Events.OnApocBRServerCommand then
     Events.OnApocBRServerCommand.Add(function(metadata)
         if type(metadata) ~= "string" then return end
+        local streamName = metadata:match("^steampeerstream%s+(.+)$")
+        if streamName then
+            if Events.OnApocBRSteamPeerStreamProbe then
+                triggerEvent("OnApocBRSteamPeerStreamProbe", streamName:match("^%s*(.-)%s*$"))
+            else
+                Debug.log("DebugDiagnostics", "Steam sync stream hook unavailable")
+            end
+            return
+        end
         local username = metadata:match("^steampeer%s+(.+)$")
         if not username then return end
         username = username:match("^%s*(.-)%s*$")

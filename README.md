@@ -8,6 +8,12 @@ Enable `apocalipsebr_peer_to_peer_protocol` on the dedicated server and particip
 
 From the dedicated console or RCON, `servercommand steampeer <online username>` tests the separate client/server Steam channel. The Java agent's server Lua feature must be enabled for that console command.
 
+## Solo sync stream check
+
+Run `servercommand steampeerstream <online username>` in the dedicated console or over RCON. The console command arms the test locally. The invitation and the actual player position stream travel over Steam. Walk around on foot after the client logs that the stream is armed. The server logs decoded commands for ten seconds after the first payload, then prints the count.
+
+The client accepts invitations from the Steam server identity resolved from its current connection. If the native connection cannot resolve it, pin the trusted server's advertised Steam ID at client launch with `-Dapocbr.steamPeer.streamServerId=<SteamID64>`. The mod never needs to pass a destination to `sendLatest`. The test temporarily uses the existing client payload worker and restores the nearby route after expiry.
+
 ## Client message API
 
 Call `ApocBRSteamPeer.sendLatest(command, payload)` with a namespaced command and a string payload of at most 384 UTF-8 bytes. It returns `queued`, `no_ready_peer`, `invalid_payload`, or `busy`. Queued means accepted for transmission. New payloads replace unsent ones for the same command, and unreliable messages can be lost.

@@ -7,20 +7,28 @@ local Debug = require "ApocBRSteamPeer/Debug"
 local interval, limit = 5000, 64
 local lastReport, lastVisible
 local state, peer = "unavailable", nil
+local streamServer
 
 ApocBRSteamPeer = {}
 function ApocBRSteamPeer.getRoute()
+    if streamServer then return "ready", streamServer end
     return state, peer
 end
 
 function ApocBRSteamPeer.sendLatest(message, payload)
-    if state ~= "ready" or not ApocBRSteamPeerNative then return "no_ready_peer" end
+    if ApocBRSteamPeer.getRoute() ~= "ready" or not ApocBRSteamPeerNative then return "no_ready_peer" end
     return ApocBRSteamPeerNative.sendLatest(message, payload)
 end
 
 command.Add(function(module, name, senderSteamId)
     if module ~= "ApocBRSteamPeer" then return end
-    if name == "routeConnecting" then
+    if name == "serverStreamReady" then
+        streamServer = senderSteamId
+        Debug.log("DebugDiagnostics", "Sending sync payloads to Steam server for 10 seconds")
+    elseif name == "serverStreamClosed" then
+        streamServer = nil
+        Debug.log("DebugDiagnostics", "Steam server sync stream closed")
+    elseif name == "routeConnecting" then
         state, peer = "connecting", senderSteamId
         Debug.log("DebugRoute", "Connecting to Steam peer " .. senderSteamId)
     elseif name == "probeConfirmed" then
@@ -35,7 +43,7 @@ command.Add(function(module, name, senderSteamId)
 end)
 
 events.OnDisconnect.Add(function()
-    lastReport, lastVisible, state, peer = nil, nil, "unavailable", nil
+    lastReport, lastVisible, state, peer, streamServer = nil, nil, "unavailable", nil, nil
 end)
 
 events.OnTick.Add(function()
