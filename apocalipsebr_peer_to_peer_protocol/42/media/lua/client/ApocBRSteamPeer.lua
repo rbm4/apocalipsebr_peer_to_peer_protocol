@@ -13,6 +13,11 @@ function ApocBRSteamPeer.getRoute()
     return state, peer
 end
 
+function ApocBRSteamPeer.sendLatest(message, payload)
+    if state ~= "ready" or not ApocBRSteamPeerNative then return "no_ready_peer" end
+    return ApocBRSteamPeerNative.sendLatest(message, payload)
+end
+
 command.Add(function(module, name, senderSteamId)
     if module ~= "ApocBRSteamPeer" then return end
     if name == "routeConnecting" then

@@ -4,9 +4,17 @@ Experimental Build 42 mod for the ApocalipseBR server. Clients report loaded pla
 
 ## Setup
 
-Enable `apocalipsebr_peer_to_peer_protocol` on the dedicated server and participating clients, with a compatible ApocalipseBR agent on both. Steam mode is required for the native bridge. The ApocalipseBR launcher provisions the agents. The mod exposes the current route to other client Lua through `ApocBRSteamPeer.getRoute()` (state followed by the authorized peer's Steam ID as a string where available). States are `unavailable`, `connecting`, and `ready`. The mod handles discovery and probe messages. It does not forward arbitrary mod commands or vanilla packets yet.
+Enable `apocalipsebr_peer_to_peer_protocol` on the dedicated server and participating clients, with a compatible ApocalipseBR agent on both. Steam mode is required for the native bridge. The ApocalipseBR launcher provisions the agents. The mod exposes the current route to other client Lua through `ApocBRSteamPeer.getRoute()` (state followed by the authorized peer's Steam ID as a string where available). States are `unavailable`, `connecting`, and `ready`. The mod also exchanges small mod messages over Steam after the route is ready. Vanilla replication remains active.
 
 From the dedicated console or RCON, `servercommand steampeer <online username>` tests the separate client/server Steam channel. The Java agent's server Lua feature must be enabled for that console command.
+
+## Client message API
+
+Call `ApocBRSteamPeer.sendLatest(command, payload)` with a namespaced command and a string payload of at most 384 UTF-8 bytes. It returns `queued`, `no_ready_peer`, `invalid_payload`, or `busy`. Queued means accepted for transmission. New payloads replace unsent ones for the same command, and unreliable messages can be lost.
+
+Subscribe to `Events.OnApocBRSteamPeerMessage` for `(command, payload, senderSteamId, senderOnlineId)`. The agent dispatches this event on the game thread. The player sync mod only queues work in the callback, then processes at most eight entries or about two milliseconds of work on each tick. Under queue pressure, newer updates replace older ones for the same entity.
+
+On-foot player position capture runs at up to 10 Hz. It applies small corrections to already-loaded remote players within the same square. Floor changes, large corrections, vehicle movement and gameplay authority remain on the vanilla path.
 
 ## Debug logging
 
