@@ -1,0 +1,11 @@
+{
+    "Sandbox_ApocBRSteamPeer": "ApocalipseBR Peer-to-Peer",
+    "Sandbox_ApocBRSteamPeer_DebugDiscovery": "Discovery reports",
+    "Sandbox_ApocBRSteamPeer_DebugDiscovery_tooltip": "Log when the set of loaded players reported by the client changes.",
+    "Sandbox_ApocBRSteamPeer_DebugPairing": "Server pairing",
+    "Sandbox_ApocBRSteamPeer_DebugPairing_tooltip": "Log when the server introduces a pair or revokes an introduction.",
+    "Sandbox_ApocBRSteamPeer_DebugRoute": "Steam route status",
+    "Sandbox_ApocBRSteamPeer_DebugRoute_tooltip": "Log when a client starts connecting, confirms a route, or loses it.",
+    "Sandbox_ApocBRSteamPeer_DebugDiagnostics": "Dedicated server probe",
+    "Sandbox_ApocBRSteamPeer_DebugDiagnostics_tooltip": "Log when the server starts a manual Steam probe and when the client confirms it."
+}

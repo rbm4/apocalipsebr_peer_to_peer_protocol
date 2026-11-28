@@ -1,0 +1,5 @@
+name=ApocalipseBR Peer-to-Peer Protocol
+id=apocalipsebr_peer_to_peer_protocol
+description=Experimental Steam peer discovery and route management for ApocalipseBR.
+poster=poster.png
+icon=icon.png

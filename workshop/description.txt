@@ -1,0 +1,14 @@
+[h1]ApocalipseBR Peer-to-Peer Protocol[/h1]
+This is a Java mod designed to be used together with the java patches that enable the [url=https://partner.steamgames.com/doc/api/ISteamNetworkingMessages]Steamworks ISteamNetworkingMessages API[/url]
+
+When nearby players can both see each other, the server introduces them and their clients open a Steam messaging session. Frequent updates such as cosmetic animation poses can then bypass the Project Zomboid server, reducing the work it does forwarding them.
+
+Project Zomboid does not natively expose this peer messaging path to Lua. This experimental Build 42 mod coordinates discovery and route status. It requires the ApocalipseBR Java agent on the server and compatible clients, and is currently intended for the ApocalipseBR server. It does not reroute vanilla game packets.
+
+This patch isn't natively available to other servers to use, but if you're smart enough you can reverse-engineer my code in the repositories and wire up that functionality for your server. It is still experimental and untested as of today
+
+[b]GitHub documentation and source[/b]
+[url=https://github.com/rbm4/apocalipsebr-zomboid-patches]ApocalipseBR Zomboid Patches[/url] - Java instrumentation and Steam bridge | [url=https://github.com/rbm4/apocalipsebr-zomboid-patches/blob/feature/bytebuddy-migration/.docs/features/steam-peer-messaging.md]Steam peer messaging guide[/url]
+[url=https://github.com/ApocalipseBr/ZombieBuddy]ZombieBuddy[/url] - Java mod loading and launcher integration | [url=https://github.com/ApocalipseBr/ZombieBuddy/blob/master/README.md#documentation]Launcher integration and Java JAR approval[/url]
+[url=https://github.com/rbm4/apocalipse-wow-launcher]ApocalipseBR Launcher[/url] - provisions and starts the Java agents | [url=https://github.com/rbm4/apocalipse-wow-launcher/blob/master/.docs/games/project-zomboid.md#launch-profiles-and-workshop-mods]Project Zomboid launcher and agent setup[/url]
+

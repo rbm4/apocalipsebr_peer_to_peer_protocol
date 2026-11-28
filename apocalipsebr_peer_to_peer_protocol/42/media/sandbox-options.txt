@@ -1,0 +1,33 @@
+VERSION = 1,
+
+option ApocBRSteamPeer.DebugDiscovery
+{
+    type = boolean,
+    default = true,
+    page = ApocBRSteamPeer,
+    translation = ApocBRSteamPeer_DebugDiscovery,
+}
+
+option ApocBRSteamPeer.DebugPairing
+{
+    type = boolean,
+    default = true,
+    page = ApocBRSteamPeer,
+    translation = ApocBRSteamPeer_DebugPairing,
+}
+
+option ApocBRSteamPeer.DebugRoute
+{
+    type = boolean,
+    default = true,
+    page = ApocBRSteamPeer,
+    translation = ApocBRSteamPeer_DebugRoute,
+}
+
+option ApocBRSteamPeer.DebugDiagnostics
+{
+    type = boolean,
+    default = true,
+    page = ApocBRSteamPeer,
+    translation = ApocBRSteamPeer_DebugDiagnostics,
+}

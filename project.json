@@ -1,0 +1,20 @@
+{
+    "$schema": "https://raw.githubusercontent.com/escapepz/pzstudio/refs/heads/42.20.0/pzstudio.schema.json",
+    "workshop": {
+        "title": "ApocalipseBR Peer-to-Peer Protocol",
+        "id":3847446314,
+        "visibility": "public",
+        "tags": [
+            "Build 42",
+            "WIP",
+            "Framework"
+        ]
+    },
+    "mods": {
+        "apocalipsebr_peer_to_peer_protocol": {
+            "name": "ApocalipseBR Peer-to-Peer Protocol",
+            "description": "Experimental Steam peer discovery and route management for ApocalipseBR."
+        }
+    },
+    "excludes": []
+}
