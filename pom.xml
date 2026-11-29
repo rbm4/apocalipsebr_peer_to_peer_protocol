@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>cloud.apocalipse.pz.mods</groupId>
+    <artifactId>apocbr-peer-protocol</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+
+    <properties>
+        <maven.compiler.release>25</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <apocbr.agent.version>0.1.0-SNAPSHOT</apocbr.agent.version>
+        <pz.game.jar>${env.PZ_GAME_JAR}</pz.game.jar>
+        <pz.decompile.heap>4g</pz.decompile.heap>
+        <vineflower.version>1.11.2</vineflower.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>cloud.apocalipse.pz</groupId>
+            <artifactId>apocbr-agent</artifactId>
+            <version>${apocbr.agent.version}</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>local.projectzomboid</groupId>
+            <artifactId>original-game</artifactId>
+            <version>42.22.2</version>
+            <scope>system</scope>
+            <systemPath>${pz.game.jar}</systemPath>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>apocbr-peer-protocol</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.14.1</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.2.0</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.vineflower</groupId>
+                        <artifactId>vineflower</artifactId>
+                        <version>${vineflower.version}</version>
+                    </dependency>
+                </dependencies>
+                <executions>
+                    <execution>
+                        <id>decompile-installed-game</id>
+                        <phase>generate-sources</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target xmlns:unless="ant:unless">
+                                <checksum file="${pz.game.jar}" algorithm="SHA-256" property="pz.jar.hash"/>
+                                <property name="pz.sources" location="${project.basedir}/decompiled/vineflower-${vineflower.version}-${pz.jar.hash}"/>
+                                <available file="${pz.sources}/.complete" type="file" property="pz.sources.ready"/>
+                                <sequential unless:set="pz.sources.ready">
+                                    <mkdir dir="${pz.sources}"/>
+                                    <java classname="org.jetbrains.java.decompiler.main.decompiler.ConsoleDecompiler"
+                                          fork="true" failonerror="true" maxmemory="${pz.decompile.heap}"
+                                          classpathref="maven.plugin.classpath">
+                                        <jvmarg value="-XX:ActiveProcessorCount=4"/>
+                                        <arg value="--skip-extra-files=true"/>
+                                        <arg value="--thread-count=4"/>
+                                        <arg value="--log-level=error"/>
+                                        <arg value="--folder"/>
+                                        <arg value="--only=zombie/"/>
+                                        <arg file="${pz.game.jar}"/>
+                                        <arg file="${pz.sources}"/>
+                                    </java>
+                                    <fail message="Vineflower did not generate the Project Zomboid sources">
+                                        <condition><not><available file="${pz.sources}/zombie/network/GameClient.java"/></not></condition>
+                                    </fail>
+                                    <touch file="${pz.sources}/.complete"/>
+                                </sequential>
+                            </target>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>stage-client-jar</id>
+                        <phase>package</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <copy file="${project.build.directory}/${project.build.finalName}.jar"
+                                      todir="${project.basedir}/apocalipsebr_peer_to_peer_protocol/42/media/java/client"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

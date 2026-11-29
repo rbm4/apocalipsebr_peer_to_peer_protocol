@@ -4,5 +4,6 @@
     "[lua]": {
         "editor.defaultFormatter": "JohnnyMorganz.stylua"
     },
-    "lua.debug.settings.luaVersion": "lua51"
+    "lua.debug.settings.luaVersion": "lua51",
+    "java.configuration.updateBuildConfiguration": "automatic"
 }

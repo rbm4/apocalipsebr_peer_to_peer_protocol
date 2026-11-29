@@ -44,3 +44,7 @@ luac.out
 *.i*86
 *.x86_64
 *.hex
+
+/target/
+/decompiled/
+/apocalipsebr_peer_to_peer_protocol/42/media/java/client/apocbr-peer-protocol.jar

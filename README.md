@@ -8,6 +8,20 @@ Enable `apocalipsebr_peer_to_peer_protocol` on the dedicated server and particip
 
 From the dedicated console or RCON, `servercommand steampeer <online username>` tests the separate client/server Steam channel. The Java agent's server Lua feature must be enabled for that console command.
 
+## Build the Java client mod
+
+Use JDK 25, Maven, and a local original Project Zomboid installation. Clone the patches repo beside this one and use a revision that contains `cloud.apocalipse.pz.api.peer`.
+
+```powershell
+$env:PZ_GAME_JAR = 'Z:\SteamLibrary\steamapps\common\ProjectZomboid\projectzomboid.jar'
+mvn -f ../apocalipsebr-zomboid-patches/pom.xml "-Dpz.game.jar=$env:PZ_GAME_JAR" install
+mvn verify
+```
+
+The first command installs the matching `apocbr-agent` snapshot in the local Maven repository. The second builds the mod and stages its JAR at `apocalipsebr_peer_to_peer_protocol/42/media/java/client/apocbr-peer-protocol.jar` for PZStudio and Workshop packaging. The patches agent supplies the API when the game runs. Use ZombieBuddy to load the client JAR, and launch with the matching patches agent. The Java listener logs the first `player.positionV1` delivery on `ApocBR-PeerEvents`. Discovery, pairing, and movement continue to use the existing Lua implementation.
+
+Maven's `generate-sources` phase decompiles the installed game's `zombie` package into the ignored `decompiled/` directory. The subdirectory is keyed by decompiler version and original JAR hash, so later builds reuse the result. The first run allows the decompiler a 4 GiB heap, configurable with `-Dpz.decompile.heap`. Open the project root in VS Code for both Java and Lua support. Use the generated files for source browsing. Compilation resolves game classes against `PZ_GAME_JAR`.
+
 ## Solo sync stream check
 
 Run `servercommand steampeerstream <online username>` in the dedicated console or over RCON. The console command arms the test locally. The invitation and the actual player position stream travel over Steam. Walk around on foot after the client logs that the stream is armed. The server logs decoded commands for ten seconds after the first payload, then prints the count.
@@ -22,13 +36,35 @@ Subscribe to `Events.OnApocBRSteamPeerMessage` for `(command, payload, senderSte
 
 On-foot player position capture runs at up to 10 Hz. It applies small corrections to already-loaded remote players within the same square. Floor changes, large corrections, vehicle movement and gameplay authority remain on the vanilla path.
 
+### Compact commands for other mods
+
+Mods using compact commands should add `\apocalipsebr_bplib` and `\apocalipsebr_peer_to_peer_protocol` to their `mod.info` dependencies. Require `ApocBRSteamPeer/Commands` and register your schema once when your mod loads. Use the same namespaced name, case-sensitive ASCII letter, and field order on both peers. The letter is the command passed to the Steam bridge. Coordinate letter assignments across mods. If a schema changes incompatibly, give it a new letter.
+
+```lua
+local Commands = require "ApocBRSteamPeer/Commands"
+
+assert(Commands.register("example.positionV1", "E", {
+    { name = "x", width = 6 },
+    { name = "velocity", width = 2, signed = true },
+}))
+
+local code, payload = Commands.pack("example.positionV1", { x = 1200, velocity = -3 })
+if code then ApocBRSteamPeer.sendLatest(code, payload) end
+
+-- In your receive handler, pass the event's command and payload to Commands.unpack.
+-- This sample decodes to "example.positionV1" and { x = 1200, velocity = -3 }.
+local name, body = Commands.unpack("E", "0004B0FD")
+```
+
+The registry uses BPLib's fixed-width ASCII hex codec and caps the encoded body at 384 ASCII bytes for the Steam bridge. Each field is an integer with a width of one to six hex digits. Fields are unsigned by default. Signed fields use two's complement. Supply any quantization in your own mod before packing. Registration rejects duplicate names or letters, and packing and unpacking return `nil, reason` on failure. To use the codec directly, require `ApocalipseBR_BPLib_Hex`.
+
 ## Debug logging
 
 The **ApocalipseBR Peer-to-Peer** sandbox page has independent switches for discovery reports, server pairing, Steam route status, and the dedicated server probe. All four default to enabled. These switches control the mod's Lua logs. Native Java diagnostics are separate.
 
 ## Server integration workflow
 
-Pushes to master run the **Steam peer server integration** workflow against Workshop item `3847446314`. Manual runs can select `checkout` to stage local source from the selected revision instead. The workflow uses the patches project's isolated dedicated server harness and fails if the mod doesn't register its Lua listener or if `steampeerstream` reaches Java via the console fallback. The fixture runs without Steam authentication, so it verifies dispatch and reports the Steam requirement without attempting a live peer session.
+Pushes to master run the **Steam peer server integration** workflow against Workshop item `3847446314`. Manual runs can select `checkout` to build and stage the client JAR and Lua files from the selected revision. For `checkout`, select a `patches_ref` that includes the Java peer API. The workflow uses the patches project's isolated dedicated server harness and fails if the mod doesn't register its Lua listener or if `steampeerstream` reaches Java via the console fallback. The fixture runs without Steam authentication. Use two Steam clients with the built JAR and matching agent to verify the Java listener in a live peer session.
 
 ## Projects
 

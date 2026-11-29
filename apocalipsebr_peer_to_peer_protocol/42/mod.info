@@ -3,3 +3,5 @@ id=apocalipsebr_peer_to_peer_protocol
 description=Experimental Steam peer discovery and route management for ApocalipseBR.
 poster=poster.png
 icon=icon.png
+javaJarFile=media/java/client/apocbr-peer-protocol.jar
+javaPkgName=cloud.apocalipse.pz.mods.peer
