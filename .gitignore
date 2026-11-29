@@ -47,4 +47,5 @@ luac.out
 
 /target/
 /decompiled/
+/.local-game/
 /apocalipsebr_peer_to_peer_protocol/42/media/java/client/apocbr-peer-protocol.jar

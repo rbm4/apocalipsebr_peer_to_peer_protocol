@@ -11,7 +11,8 @@
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <apocbr.agent.version>0.1.0-SNAPSHOT</apocbr.agent.version>
-        <pz.game.jar>${env.PZ_GAME_JAR}</pz.game.jar>
+        <pz.game.jar/>
+        <pz.local.jar>${project.basedir}/.local-game/projectzomboid.jar</pz.local.jar>
         <pz.decompile.heap>4g</pz.decompile.heap>
         <vineflower.version>1.11.2</vineflower.version>
     </properties>
@@ -26,14 +27,24 @@
                 <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
             </exclusions>
         </dependency>
-        <dependency>
-            <groupId>local.projectzomboid</groupId>
-            <artifactId>original-game</artifactId>
-            <version>42.22.2</version>
-            <scope>system</scope>
-            <systemPath>${pz.game.jar}</systemPath>
-        </dependency>
     </dependencies>
+
+    <!-- Maven evaluates dependency paths before it can run local game discovery. -->
+    <profiles>
+        <profile>
+            <id>local-game</id>
+            <activation><file><exists>${basedir}/.local-game/projectzomboid.jar</exists></file></activation>
+            <dependencies>
+                <dependency>
+                    <groupId>local.projectzomboid</groupId>
+                    <artifactId>original-game</artifactId>
+                    <version>installed</version>
+                    <scope>system</scope>
+                    <systemPath>${pz.local.jar}</systemPath>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
 
     <build>
         <finalName>apocbr-peer-protocol</finalName>
@@ -56,12 +67,26 @@
                 </dependencies>
                 <executions>
                     <execution>
+                        <id>find-installed-game</id>
+                        <phase>initialize</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <exec executable="${java.home}/bin/java" failonerror="true">
+                                    <arg file="${project.basedir}/tools/LocateGameJar.java"/>
+                                    <arg file="${pz.local.jar}"/>
+                                    <arg value="${pz.game.jar}"/>
+                                </exec>
+                            </target>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>decompile-installed-game</id>
                         <phase>generate-sources</phase>
                         <goals><goal>run</goal></goals>
                         <configuration>
                             <target xmlns:unless="ant:unless">
-                                <checksum file="${pz.game.jar}" algorithm="SHA-256" property="pz.jar.hash"/>
+                                <checksum file="${pz.local.jar}" algorithm="SHA-256" property="pz.jar.hash"/>
                                 <property name="pz.sources" location="${project.basedir}/decompiled/vineflower-${vineflower.version}-${pz.jar.hash}"/>
                                 <available file="${pz.sources}/.complete" type="file" property="pz.sources.ready"/>
                                 <sequential unless:set="pz.sources.ready">
@@ -75,7 +100,7 @@
                                         <arg value="--log-level=error"/>
                                         <arg value="--folder"/>
                                         <arg value="--only=zombie/"/>
-                                        <arg file="${pz.game.jar}"/>
+                                        <arg file="${pz.local.jar}"/>
                                         <arg file="${pz.sources}"/>
                                     </java>
                                     <fail message="Vineflower did not generate the Project Zomboid sources">

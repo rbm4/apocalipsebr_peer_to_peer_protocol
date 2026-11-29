@@ -20,7 +20,11 @@ mvn verify
 
 The first command installs the matching `apocbr-agent` snapshot in the local Maven repository. The second builds the mod and stages its JAR at `apocalipsebr_peer_to_peer_protocol/42/media/java/client/apocbr-peer-protocol.jar` for PZStudio and Workshop packaging. The patches agent supplies the API when the game runs. Use ZombieBuddy to load the client JAR, and launch with the matching patches agent. The Java listener logs the first `player.positionV1` delivery on `ApocBR-PeerEvents`. Discovery, pairing, and movement continue to use the existing Lua implementation.
 
-Maven's `generate-sources` phase decompiles the installed game's `zombie` package into the ignored `decompiled/` directory. The subdirectory is keyed by decompiler version and original JAR hash, so later builds reuse the result. The first run allows the decompiler a 4 GiB heap, configurable with `-Dpz.decompile.heap`. Open the project root in VS Code for both Java and Lua support. Use the generated files for source browsing. Compilation resolves game classes against `PZ_GAME_JAR`.
+The peer mod detects the installed game through Steam, including secondary libraries, and stages its JAR under the ignored `.local-game/` directory. For a custom installation, set `PZ_GAME_JAR` or pass `-Dpz.game.jar=<path>` to Maven. The peer mod uses the installed JAR regardless of its game version. The patches agent has its own game-build compatibility requirements.
+
+On a fresh VS Code checkout, run **Find installed Project Zomboid** from **Tasks: Run Task** (or run `mvn initialize`) to add the game JAR to Maven's classpath. Reload the Java project if VS Code has already imported it. Maven can import the mod before game discovery because it only adds the local game dependency once the JAR is staged.
+
+Maven's `generate-sources` phase decompiles the installed game's `zombie` package into the ignored `decompiled/` directory. The subdirectory is keyed by decompiler version and original JAR hash, so later builds reuse the result. The first run allows the decompiler a 4 GiB heap, configurable with `-Dpz.decompile.heap`.
 
 ## Solo sync stream check
 
