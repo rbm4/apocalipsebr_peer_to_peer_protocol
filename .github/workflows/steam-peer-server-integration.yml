@@ -1,0 +1,95 @@
+name: Steam peer server integration
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      mod_source:
+        description: Test the published Workshop item or the checked-out Lua files
+        type: choice
+        options: [workshop, checkout]
+        default: workshop
+
+permissions:
+  contents: read
+
+jobs:
+  workshop-console:
+    runs-on: ${{ vars.PZ_INTEGRATION_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 75
+    env:
+      MOD_SOURCE: ${{ inputs.mod_source || 'workshop' }}
+      STEAM_BRANCH: ${{ vars.PZ_STEAM_BRANCH || 'public' }}
+      PZ_SERVER_HEAP: 2g
+      EXPECTED_STEAM_BUILD_ID: ${{ vars.PZ_STEAM_BUILD_ID || '26486687' }}
+      EXPECTED_JAR_SHA256: ${{ vars.PZ_LINUX_JAR_SHA256 || '3c4a7c5f149d784758c6fb5f8fa85f3a21d572e38bc081400e89035f8120d287' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: rbm4/apocalipsebr-zomboid-patches
+          ref: a1028acca6aa52570ae635bef1603db73b0db7b3
+          path: patches
+          persist-credentials: false
+
+      - uses: ./patches/.github/actions/setup-pz-integration
+
+      - name: Resolve the peer mod fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mod=apocalipsebr_peer_to_peer_protocol
+          if [[ "$MOD_SOURCE" == checkout ]]; then
+            fixture="$GITHUB_WORKSPACE/$mod"
+          else
+            cache="$(mktemp -d "$RUNNER_TEMP/pz-peer-workshop.XXXXXX")"
+            steam_root="$(dirname "$PZ_STEAMCMD")"
+            fixture=
+            for attempt in 1 2 3; do
+              timeout 5m "$PZ_STEAMCMD" +force_install_dir "$cache" +login anonymous \
+                +workshop_download_item 108600 3847446314 validate +quit 2>&1 |
+                tee "target/ci/peer-workshop-$attempt.log" || true
+              for base in "$cache" "$steam_root" "$PZ_HOME"; do
+                candidate="$base/steamapps/workshop/content/108600/3847446314/mods/$mod"
+                if [[ -s "$candidate/42/mod.info" ]]; then
+                  fixture="$candidate"
+                  break 2
+                fi
+              done
+            done
+            if [[ -z "$fixture" ]]; then
+              echo "::error::SteamCMD did not download Workshop item 3847446314."
+              exit 1
+            fi
+            manifest="${fixture%/content/108600/*}/appworkshop_108600.acf"
+            [[ ! -f "$manifest" ]] || cp "$manifest" target/ci/peer-workshop.acf
+          fi
+          test -s "$fixture/42/media/lua/server/ApocBRSteamPeer.lua"
+          sha256sum "$fixture/42/media/lua/server/ApocBRSteamPeer.lua" | tee target/ci/peer-lua.sha256
+          printf 'PZ_PEER_FIXTURE=%s\n' "$fixture" >> "$GITHUB_ENV"
+
+      - name: Assert console dispatch on the isolated dedicated server
+        working-directory: patches
+        shell: bash
+        run: |
+          mvn --batch-mode --no-transfer-progress -Pserver-integration \
+            "-Dpz.game.jar=$PZ_GAME_JAR" "-Dpz.it.home=$PZ_HOME" \
+            "-Dpz.it.steamPeerWorkshop=$PZ_PEER_FIXTURE" "-Dpz.it.heap=$PZ_SERVER_HEAP" \
+            -Dpz.it.verifyStartupHooks=false -Dpz.it.serverLogs=false verify
+
+      - name: Upload server logs and assertion results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: steam-peer-server-integration
+          if-no-files-found: warn
+          path: |
+            target/ci/
+            patches/target/failsafe-reports/
+            patches/target/surefire-reports/
+            patches/target/server-integration/run-*/console.log
+            patches/target/server-integration/run-*/runtime.properties
+            patches/target/server-integration/run-*/evidence/

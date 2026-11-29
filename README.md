@@ -26,6 +26,10 @@ On-foot player position capture runs at up to 10 Hz. It applies small correction
 
 The **ApocalipseBR Peer-to-Peer** sandbox page has independent switches for discovery reports, server pairing, Steam route status, and the dedicated server probe. All four default to enabled. These switches control the mod's Lua logs. Native Java diagnostics are separate.
 
+## Server integration workflow
+
+Pushes to master run the **Steam peer server integration** workflow against Workshop item `3847446314`. Manual runs can select `checkout` to stage local source from the selected revision instead. The workflow uses the patches project's isolated dedicated server harness and fails if the mod doesn't register its Lua listener or if `steampeerstream` reaches Java via the console fallback. The fixture runs without Steam authentication, so it verifies dispatch and reports the Steam requirement without attempting a live peer session.
+
 ## Projects
 
 - [ApocalipseBR Zomboid Patches](https://github.com/rbm4/apocalipsebr-zomboid-patches)
