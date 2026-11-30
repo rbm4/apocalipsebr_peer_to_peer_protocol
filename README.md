@@ -15,10 +15,11 @@ Use JDK 25, Maven, and a local original Project Zomboid installation. Clone the 
 ```powershell
 $env:PZ_GAME_JAR = 'Z:\SteamLibrary\steamapps\common\ProjectZomboid\projectzomboid.jar'
 mvn -f ../apocalipsebr-zomboid-patches/pom.xml "-Dpz.game.jar=$env:PZ_GAME_JAR" install
+mvn initialize
 mvn verify
 ```
 
-The first command installs the matching `apocbr-agent` snapshot in the local Maven repository. The second builds the mod and stages its JAR at `apocalipsebr_peer_to_peer_protocol/42/media/java/client/apocbr-peer-protocol.jar` for PZStudio and Workshop packaging. The patches agent supplies the API when the game runs. Use ZombieBuddy to load the client JAR, and launch with the matching patches agent. The Java listener logs the first `player.positionV1` delivery on `ApocBR-PeerEvents`. Discovery, pairing, and movement continue to use the existing Lua implementation.
+Install the matching `apocbr-agent` snapshot, then initialize the local game classpath before the first build. `mvn verify` stages the mod JAR at `apocalipsebr_peer_to_peer_protocol/42/media/java/client/apocbr-peer-protocol.jar` for PZStudio and Workshop packaging. Use ZombieBuddy to load the client JAR alongside the matching patches agent. Lua continues to handle discovery and pairing.
 
 The peer mod detects the installed game through Steam, including secondary libraries, and stages its JAR under the ignored `.local-game/` directory. For a custom installation, set `PZ_GAME_JAR` or pass `-Dpz.game.jar=<path>` to Maven. The peer mod uses the installed JAR regardless of its game version. The patches agent has its own game-build compatibility requirements.
 
@@ -28,7 +29,7 @@ Maven's `generate-sources` phase decompiles the installed game's `zombie` packag
 
 ## Solo sync stream check
 
-Run `servercommand steampeerstream <online username>` in the dedicated console or over RCON. The console command arms the test locally. The invitation and the actual player position stream travel over Steam. Walk around on foot after the client logs that the stream is armed. The server logs decoded commands for ten seconds after the first payload, then prints the count.
+Run `servercommand steampeerstream <online username>` in the dedicated console or over RCON. The server sends the invitation through the game connection, then both ends confirm and arm the stream over Steam. Walk around on foot after the client logs that the stream is armed. The Java mod sends its predictions to the dedicated server, which logs the command and hex body for the first few packets and prints the total after ten seconds.
 
 The client accepts invitations from the Steam server identity resolved from its current connection. If the native connection cannot resolve it, pin the trusted server's advertised Steam ID at client launch with `-Dapocbr.steamPeer.streamServerId=<SteamID64>`. The mod never needs to pass a destination to `sendLatest`. The test temporarily uses the existing client payload worker and restores the nearby route after expiry.
 
@@ -36,9 +37,9 @@ The client accepts invitations from the Steam server identity resolved from its 
 
 Call `ApocBRSteamPeer.sendLatest(command, payload)` with a namespaced command and a string payload of at most 384 UTF-8 bytes. It returns `queued`, `no_ready_peer`, `invalid_payload`, or `busy`. Queued means accepted for transmission. New payloads replace unsent ones for the same command, and unreliable messages can be lost.
 
-Subscribe to `Events.OnApocBRSteamPeerMessage` for `(command, payload, senderSteamId, senderOnlineId)`. The agent dispatches this event on the game thread. The player sync mod only queues work in the callback, then processes at most eight entries or about two milliseconds of work on each tick. Under queue pressure, newer updates replace older ones for the same entity.
+Subscribe to `Events.OnApocBRSteamPeerMessage` for `(command, payload, senderSteamId, senderOnlineId)`. The agent dispatches text messages through this event on the game thread.
 
-On-foot player position capture runs at up to 10 Hz. It applies small corrections to already-loaded remote players within the same square. Floor changes, large corrections, vehicle movement and gameplay authority remain on the vanilla path.
+On a ready nearby route, the agent captures the local on-foot player's vanilla `Prediction.write` bytes at up to 10 Hz. The Java mod calls `sendPrediction` on the shared client peer worker. The agent queues `player.positionV1` with raw prediction bytes on binary-capable routes and ASCII hex on text-only routes. The receiving worker passes the original bytes to vanilla `Prediction.parse` and publishes the latest prediction for the authorized remote player. Vanilla's remote movement reads it as a temporary same-square target, with bounded extrapolation and no queued game-thread callback. Floor changes, vehicle movement, and gameplay authority remain on the vanilla path. The dedicated stream uses the same Java sender and its named text frame.
 
 ### Compact commands for other mods
 

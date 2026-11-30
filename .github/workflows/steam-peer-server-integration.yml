@@ -47,6 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           mvn --batch-mode --no-transfer-progress -f patches/pom.xml "-Dpz.game.jar=$PZ_GAME_JAR" -DskipTests install
+          mvn --batch-mode --no-transfer-progress initialize
           mvn --batch-mode --no-transfer-progress verify
           jar=apocalipsebr_peer_to_peer_protocol/42/media/java/client/apocbr-peer-protocol.jar
           test -s "$jar"
