@@ -13,6 +13,7 @@ import zombie.network.fields.character.Prediction;
 
 public final class PeerMessageListener {
     private static final PeerMessageListener INSTANCE = new PeerMessageListener();
+    private static final boolean SUPPORTS_POSITION_SNAPSHOTS = supportsPositionSnapshots();
     private static PeerEvents.Subscription subscription;
     private boolean receivedFirstPosition;
     private boolean receivedFirstLocalUpdate;
@@ -25,11 +26,21 @@ public final class PeerMessageListener {
 
     @OnLocalPlayerUpdate
     public void onLocalPlayerUpdate(LocalPlayerUpdate update) {
-        update.sendPrediction("player.positionV1");
+        if (SUPPORTS_POSITION_SNAPSHOTS) update.sendPlayerPosition();
+        else update.sendPrediction("player.positionV1");
         if (receivedFirstLocalUpdate) return;
         receivedFirstLocalUpdate = true;
         System.out.println("[ApocBR-Peer] Java listener received local player update for online player "
             + update.onlineId() + " on " + Thread.currentThread().getName());
+    }
+
+    private static boolean supportsPositionSnapshots() {
+        try {
+            LocalPlayerUpdate.class.getMethod("sendPlayerPosition");
+            return true;
+        } catch (NoSuchMethodException olderAgent) {
+            return false;
+        }
     }
 
     @OnPeerMessage(command = "player.positionV1", thread = DeliveryThread.WORKER)
