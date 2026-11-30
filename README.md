@@ -29,7 +29,7 @@ Maven's `generate-sources` phase decompiles the installed game's `zombie` packag
 
 ## Solo sync stream check
 
-Run `servercommand steampeerstream <online username>` in the dedicated console or over RCON. The server sends the invitation through the game connection, then both ends confirm and arm the stream over Steam. Walk around on foot after the client logs that the stream is armed. The Java mod sends its predictions to the dedicated server, which logs the command and hex body for the first few packets and prints the total after ten seconds.
+Run `servercommand steampeerstream <online username>` in the dedicated console or over RCON. The server sends the invitation through the game connection, then both ends confirm and arm the stream over Steam. With matching agents and the Java mod loaded, walk near zombies owned by that client while the stream is armed. The server continues logging player predictions and prints a separate zombie summary with batches, records, unique IDs, payload bytes, and invalid batches. The diagnostic reads the zombie records for measurement and leaves world state to vanilla.
 
 The client accepts invitations from the Steam server identity resolved from its current connection. If the native connection cannot resolve it, pin the trusted server's advertised Steam ID at client launch with `-Dapocbr.steamPeer.streamServerId=<SteamID64>`. The mod never needs to pass a destination to `sendLatest`. The test temporarily uses the existing client payload worker and restores the nearby route after expiry.
 
