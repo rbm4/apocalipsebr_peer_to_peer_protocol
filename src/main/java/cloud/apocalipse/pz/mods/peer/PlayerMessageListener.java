@@ -1,17 +1,12 @@
 package cloud.apocalipse.pz.mods.peer;
 
 import cloud.apocalipse.pz.api.peer.DeliveryThread;
-import cloud.apocalipse.pz.api.peer.HexCodec;
 import cloud.apocalipse.pz.api.peer.LocalPlayerUpdate;
 import cloud.apocalipse.pz.api.peer.OnLocalPlayerUpdate;
 import cloud.apocalipse.pz.api.peer.OnPeerMessage;
 import cloud.apocalipse.pz.api.peer.PeerEvents;
 import cloud.apocalipse.pz.api.peer.PeerMessage;
 import cloud.apocalipse.pz.mods.utils.PeerProtocolUtil;
-
-import java.nio.ByteBuffer;
-import zombie.core.network.ByteBufferReader;
-import zombie.network.fields.character.Prediction;
 
 public final class PlayerMessageListener {
     private static final PlayerMessageListener INSTANCE = new PlayerMessageListener();

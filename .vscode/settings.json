@@ -5,6 +5,11 @@
         "editor.defaultFormatter": "JohnnyMorganz.stylua"
     },
     "lua.debug.settings.luaVersion": "lua51",
+    "java.import.maven.enabled": true,
     "java.configuration.updateBuildConfiguration": "automatic",
+    "java.import.exclusions": [
+        "**/decompiled/**",
+        "**/target/**"
+    ],
     "java.dependency.packagePresentation": "hierarchical"
 }

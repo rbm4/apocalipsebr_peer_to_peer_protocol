@@ -25,6 +25,10 @@ The peer mod detects the installed game through Steam, including secondary libra
 
 On a fresh VS Code checkout, run **Find installed Project Zomboid** from **Tasks: Run Task** (or run `mvn initialize`) to add the game JAR to Maven's classpath. Reload the Java project if VS Code has already imported it. Maven can import the mod before game discovery because it only adds the local game dependency once the JAR is staged.
 
+After a game update, run that same task to refresh the staged archive. If the
+Java editor still reports unresolved `zombie.*` types, run
+**Java: Reload Projects** to refresh the Maven classpath.
+
 Maven's `generate-sources` phase decompiles the installed game's `zombie` package into the ignored `decompiled/` directory. The subdirectory is keyed by decompiler version and original JAR hash, so later builds reuse the result. The first run allows the decompiler a 4 GiB heap, configurable with `-Dpz.decompile.heap`.
 
 ## Solo sync stream check
